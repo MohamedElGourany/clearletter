@@ -95,6 +95,17 @@ describe("ClaudeModel", () => {
     const { model } = stubbed({ stop_reason: "max_tokens", content: [{ type: "text", text: "Dear" }] });
     await expect(model.transcribe({ kind: "file", mediaType: "image/png", base64: "" })).rejects.toThrow(/too long/);
   });
+
+  it("says why when the explanation itself was cut off", async () => {
+    const half = JSON.stringify(right).slice(0, 200);
+    const { model } = stubbed({ stop_reason: "max_tokens", content: [{ type: "text", text: half }] });
+    await expect(model.read(text, "en")).rejects.toThrow(/too long/);
+  });
+
+  it("does not pass on an answer that does not fit the schema", async () => {
+    const { model } = stubbed({ stop_reason: "end_turn", content: [{ type: "text", text: '{"sender": 1}' }] });
+    await expect(model.read(text, "en")).rejects.toThrow(/could not be explained/);
+  });
 });
 
 describe("POST /api/letters", () => {
